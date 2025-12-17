@@ -1,0 +1,77 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+metadata:
+  name: app-production
+
+namespace: production
+
+resources:
+  - ../../base
+
+namePrefix: prod-
+
+commonLabels:
+  environment: production
+
+# Production-specific patches
+patches:
+  # Increase replicas for production
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: app
+      spec:
+        replicas: 6
+
+  # Production resource limits
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: app
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                resources:
+                  requests:
+                    cpu: 500m
+                    memory: 1Gi
+                  limits:
+                    cpu: 2000m
+                    memory: 2Gi
+
+  # HPA settings for production
+  - patch: |-
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: app
+      spec:
+        minReplicas: 6
+        maxReplicas: 50
+
+# Production images
+images:
+  - name: app-image
+    newName: 123456789.dkr.ecr.eu-west-1.amazonaws.com/app
+    newTag: v1.2.3
+
+# Production ConfigMap values
+configMapGenerator:
+  - name: app-config
+    behavior: merge
+    literals:
+      - LOG_LEVEL=warn
+      - ENVIRONMENT=production
+      - METRICS_ENABLED=true
+      - TRACING_SAMPLE_RATE=0.1
+
+# Production-specific annotations
+commonAnnotations:
+  app.kubernetes.io/environment: production
+  app.kubernetes.io/tier: critical
+

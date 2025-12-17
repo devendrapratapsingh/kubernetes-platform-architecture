@@ -1,0 +1,75 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+metadata:
+  name: app-dev
+
+namespace: development
+
+resources:
+  - ../../base
+
+namePrefix: dev-
+
+commonLabels:
+  environment: development
+
+# Development-specific patches
+patches:
+  # Lower replicas for dev
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: app
+      spec:
+        replicas: 2
+
+  # Dev resource limits (lower)
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: app
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 128Mi
+                  limits:
+                    cpu: 200m
+                    memory: 256Mi
+
+  # HPA settings for dev
+  - patch: |-
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: app
+      spec:
+        minReplicas: 1
+        maxReplicas: 5
+
+# Dev images (latest)
+images:
+  - name: app-image
+    newName: 123456789.dkr.ecr.eu-west-1.amazonaws.com/app
+    newTag: latest
+
+# Dev ConfigMap values
+configMapGenerator:
+  - name: app-config
+    behavior: merge
+    literals:
+      - LOG_LEVEL=debug
+      - ENVIRONMENT=development
+      - METRICS_ENABLED=true
+      - TRACING_SAMPLE_RATE=1.0
+
+commonAnnotations:
+  app.kubernetes.io/environment: development
+

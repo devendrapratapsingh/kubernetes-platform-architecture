@@ -1,0 +1,338 @@
+# Platform Core Services - Values Configuration
+# This file configures core platform services for the Kubernetes cluster
+
+# -----------------------------------------------------------------------------
+# Global Settings
+# -----------------------------------------------------------------------------
+global:
+  # Cluster name - used for resource naming
+  clusterName: "production-cluster"
+
+  # AWS region
+  region: "eu-west-1"
+
+  # Environment
+  environment: "production"
+
+  # Common labels applied to all resources
+  labels:
+    managed-by: "helm"
+    platform: "core"
+
+# -----------------------------------------------------------------------------
+# Cert Manager Configuration
+# -----------------------------------------------------------------------------
+cert-manager:
+  enabled: true
+
+  installCRDs: true
+
+  replicaCount: 2
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  # Enable Prometheus metrics
+  prometheus:
+    enabled: true
+    servicemonitor:
+      enabled: true
+
+  # Pod disruption budget
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+  # Webhook configuration
+  webhook:
+    replicaCount: 2
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+# -----------------------------------------------------------------------------
+# External DNS Configuration
+# -----------------------------------------------------------------------------
+external-dns:
+  enabled: true
+
+  provider: aws
+
+  # AWS specific configuration
+  aws:
+    region: "eu-west-1"
+    zoneType: "public"
+
+  # Domain filter
+  domainFilters:
+    - "company.com"
+
+  # Policy for record management
+  policy: sync
+
+  # Record types to manage
+  sources:
+    - service
+    - ingress
+
+  # Service account with IRSA
+  serviceAccount:
+    create: true
+    annotations:
+      eks.amazonaws.com/role-arn: ""  # Set via --set
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  # Metrics
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# -----------------------------------------------------------------------------
+# AWS Load Balancer Controller Configuration
+# -----------------------------------------------------------------------------
+aws-load-balancer-controller:
+  enabled: true
+
+  clusterName: ""  # Set via --set
+
+  replicaCount: 2
+
+  # Service account with IRSA
+  serviceAccount:
+    create: true
+    annotations:
+      eks.amazonaws.com/role-arn: ""  # Set via --set
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Enable shield, waf, wafv2
+  enableShield: true
+  enableWaf: true
+  enableWafv2: true
+
+  # Pod disruption budget
+  podDisruptionBudget:
+    minAvailable: 1
+
+  # Metrics
+  serviceMonitor:
+    enabled: true
+
+# -----------------------------------------------------------------------------
+# Cluster Autoscaler Configuration
+# -----------------------------------------------------------------------------
+cluster-autoscaler:
+  enabled: true
+
+  cloudProvider: aws
+
+  awsRegion: "eu-west-1"
+
+  autoDiscovery:
+    clusterName: ""  # Set via --set
+    enabled: true
+
+  # Autoscaler configuration
+  extraArgs:
+    logtostderr: true
+    stderrthreshold: info
+    v: 4
+    skip-nodes-with-local-storage: false
+    expander: least-waste
+    scale-down-enabled: true
+    scale-down-delay-after-add: 10m
+    scale-down-unneeded-time: 10m
+    scale-down-utilization-threshold: 0.5
+    balance-similar-node-groups: true
+    max-node-provision-time: 15m
+
+  # Service account with IRSA
+  rbac:
+    create: true
+    serviceAccount:
+      create: true
+      annotations:
+        eks.amazonaws.com/role-arn: ""  # Set via --set
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 300Mi
+    limits:
+      cpu: 500m
+      memory: 600Mi
+
+  # Pod disruption budget
+  podDisruptionBudget:
+    minAvailable: 1
+
+  # Metrics
+  serviceMonitor:
+    enabled: true
+
+# -----------------------------------------------------------------------------
+# Metrics Server Configuration
+# -----------------------------------------------------------------------------
+metrics-server:
+  enabled: true
+
+  replicas: 2
+
+  args:
+    - --kubelet-insecure-tls
+    - --kubelet-preferred-address-types=InternalIP
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  # Pod disruption budget
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+# -----------------------------------------------------------------------------
+# Namespace Configuration
+# -----------------------------------------------------------------------------
+namespaces:
+  # Create platform namespaces
+  create: true
+
+  list:
+    - name: monitoring
+      labels:
+        istio-injection: disabled
+    - name: logging
+      labels:
+        istio-injection: disabled
+    - name: security
+      labels:
+        istio-injection: disabled
+    - name: argocd
+      labels:
+        istio-injection: disabled
+
+# -----------------------------------------------------------------------------
+# Resource Quotas (per namespace defaults)
+# -----------------------------------------------------------------------------
+resourceQuotas:
+  enabled: true
+
+  defaults:
+    requests:
+      cpu: "10"
+      memory: "20Gi"
+    limits:
+      cpu: "20"
+      memory: "40Gi"
+    pods: "50"
+    services: "20"
+    secrets: "50"
+    configmaps: "50"
+    persistentvolumeclaims: "10"
+
+# -----------------------------------------------------------------------------
+# Limit Ranges (per namespace defaults)
+# -----------------------------------------------------------------------------
+limitRanges:
+  enabled: true
+
+  defaults:
+    container:
+      default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"
+      max:
+        cpu: "4"
+        memory: "8Gi"
+      min:
+        cpu: "50m"
+        memory: "64Mi"
+
+# -----------------------------------------------------------------------------
+# Network Policies
+# -----------------------------------------------------------------------------
+networkPolicies:
+  enabled: true
+
+  # Default deny all ingress
+  defaultDeny: true
+
+  # Allow DNS
+  allowDNS: true
+
+  # Allow metrics scraping
+  allowMetrics: true
+
+# -----------------------------------------------------------------------------
+# Pod Security Standards
+# -----------------------------------------------------------------------------
+podSecurityStandards:
+  enabled: true
+
+  # Enforce restricted by default
+  defaultLevel: restricted
+
+  # Namespace exceptions
+  exceptions:
+    - namespace: kube-system
+      level: privileged
+    - namespace: monitoring
+      level: baseline
+    - namespace: logging
+      level: baseline
+
+# -----------------------------------------------------------------------------
+# Priority Classes
+# -----------------------------------------------------------------------------
+priorityClasses:
+  enabled: true
+
+  classes:
+    - name: platform-critical
+      value: 1000000
+      globalDefault: false
+      description: "Critical platform services"
+    - name: application-high
+      value: 100000
+      globalDefault: false
+      description: "High priority applications"
+    - name: application-medium
+      value: 10000
+      globalDefault: true
+      description: "Medium priority applications (default)"
+    - name: application-low
+      value: 1000
+      globalDefault: false
+      description: "Low priority applications"
+

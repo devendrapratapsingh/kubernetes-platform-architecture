@@ -1,0 +1,47 @@
+apiVersion: v2
+name: platform-core
+description: Core platform services for Kubernetes cluster
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+
+dependencies:
+  - name: cert-manager
+    version: "1.13.x"
+    repository: "https://charts.jetstack.io"
+    condition: cert-manager.enabled
+
+  - name: external-dns
+    version: "1.14.x"
+    repository: "https://kubernetes-sigs.github.io/external-dns"
+    condition: external-dns.enabled
+
+  - name: aws-load-balancer-controller
+    version: "1.6.x"
+    repository: "https://aws.github.io/eks-charts"
+    condition: aws-load-balancer-controller.enabled
+
+  - name: cluster-autoscaler
+    version: "9.34.x"
+    repository: "https://kubernetes.github.io/autoscaler"
+    condition: cluster-autoscaler.enabled
+
+  - name: metrics-server
+    version: "3.11.x"
+    repository: "https://kubernetes-sigs.github.io/metrics-server"
+    condition: metrics-server.enabled
+
+maintainers:
+  - name: Platform Team
+    email: platform@company.com
+
+keywords:
+  - kubernetes
+  - platform
+  - eks
+  - core-services
+
+home: https://github.com/company/kubernetes-platform-architecture
+sources:
+  - https://github.com/company/kubernetes-platform-architecture
+
